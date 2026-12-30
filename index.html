@@ -1,0 +1,1298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Aakhri 100</title>
+  <style>
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05060c;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+    #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+    #ui{position:fixed;inset:0;pointer-events:none;color:#fff}
+    .bar{position:absolute;left:12px;top:12px;display:flex;gap:10px;flex-wrap:wrap;z-index:5}
+    .chip{background:rgba(10,14,28,.72);border:1px solid rgba(140,190,255,.22);backdrop-filter:blur(10px);border-radius:14px;padding:10px 12px;min-width:112px;box-shadow:0 0 18px rgba(80,120,255,.12)}
+    .lab{font-size:11px;opacity:.72;letter-spacing:.08em;text-transform:uppercase}
+    .val{font-size:18px;font-weight:900;margin-top:2px}
+    #rules{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(620px,calc(100vw - 24px));background:rgba(10,14,28,.82);border:1px solid rgba(140,190,255,.26);backdrop-filter:blur(12px);border-radius:18px;padding:14px 16px;z-index:6;transition:opacity .2s,transform .2s}
+    #rules.hidden{opacity:0;transform:translateX(-50%) translateY(-10px)}
+    #rules h1{margin:0 0 4px 0;font-size:18px}
+    #rules p{margin:0;font-size:13px;line-height:1.35;color:rgba(240,246,255,.9)}
+    #center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:8;text-shadow:0 0 18px rgba(0,0,0,.5);pointer-events:none}
+    #center .big{font-size:44px;font-weight:1000;letter-spacing:.02em}
+    #center .small{margin-top:8px;font-size:15px;line-height:1.35;opacity:.95}
+    #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;background:rgba(0,0,0,.34);backdrop-filter:blur(6px);pointer-events:auto}
+    .panel{width:min(560px,calc(100vw - 28px));background:rgba(9,12,22,.92);border:1px solid rgba(140,190,255,.24);border-radius:22px;padding:20px;box-shadow:0 0 40px rgba(72,120,255,.16);text-align:center}
+    .panel h2{margin:0 0 8px 0;font-size:30px}
+    .panel p{margin:0 0 16px 0;color:rgba(240,246,255,.88);line-height:1.45}
+    .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .btn{pointer-events:auto;border:0;border-radius:14px;padding:12px 16px;font-size:15px;font-weight:900;background:linear-gradient(180deg,#7f92ff,#5664ff);color:#fff}
+    .btn.alt{background:linear-gradient(180deg,#252f47,#182033);border:1px solid rgba(140,190,255,.18)}
+    #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15}
+    #mobile{position:absolute;inset:0;pointer-events:none;z-index:9}
+    .joyBase{position:absolute;left:16px;bottom:18px;width:132px;height:132px;border-radius:999px;background:rgba(12,14,24,.28);border:1px solid rgba(140,190,255,.22);backdrop-filter:blur(8px);pointer-events:auto}
+    .joyStick{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:999px;transform:translate(-50%,-50%);background:rgba(118,154,255,.46);box-shadow:0 0 20px rgba(104,140,255,.22)}
+    .mBtn{position:absolute;right:16px;width:96px;height:96px;border-radius:999px;border:1px solid rgba(160,200,255,.25);background:rgba(10,14,24,.72);color:#fff;font-weight:900;letter-spacing:.03em;pointer-events:auto;backdrop-filter:blur(10px);box-shadow:0 0 22px rgba(80,120,255,.15)}
+    .mBtn:active{transform:scale(.97)}
+    #jumpBtn{bottom:28px}
+    #actBtn{bottom:136px}
+    #targetBtn{bottom:244px;display:none}
+    .gateBtn{position:absolute;bottom:18px;width:86px;height:56px;border-radius:14px;border:1px solid rgba(160,200,255,.22);background:rgba(10,14,24,.78);color:#fff;font-weight:900;pointer-events:auto;display:none}
+    #g1{left:50%;transform:translateX(calc(-50% - 110px))}
+    #g2{left:50%;transform:translateX(-50%)}
+    #g3{left:50%;transform:translateX(calc(-50% + 110px))}
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+
+<div id="ui">
+  <div class="bar">
+    <div class="chip"><div class="lab">SURVIVORS</div><div class="val" id="alive">100</div></div>
+    <div class="chip"><div class="lab">ROUND</div><div class="val" id="roundTxt">1 / 5</div></div>
+    <div class="chip"><div class="lab">PHASE</div><div class="val" id="phaseTxt">READY</div></div>
+    <div class="chip"><div class="lab">TIME</div><div class="val" id="timeTxt">—</div></div>
+  </div>
+
+  <div id="rules" class="hidden">
+    <h1 id="rulesTitle">Round</h1>
+    <p id="rules1"></p>
+    <p id="rules2"></p>
+  </div>
+
+  <div id="center" class="hidden">
+    <div class="big" id="centerBig">READY</div>
+    <div class="small" id="centerSmall">Tap Start to begin.</div>
+  </div>
+
+  <div id="mobile">
+    <div class="joyBase" id="joyBase"><div class="joyStick" id="joyStick"></div></div>
+    <button class="mBtn" id="targetBtn">TARGET</button>
+    <button class="mBtn" id="actBtn">PUSH</button>
+    <button class="mBtn" id="jumpBtn">JUMP</button>
+    <button class="gateBtn" id="g1">GATE 1</button>
+    <button class="gateBtn" id="g2">GATE 2</button>
+    <button class="gateBtn" id="g3">GATE 3</button>
+  </div>
+
+  <div id="overlay">
+    <div class="panel" id="panel">
+      <h2>Aakhri 100</h2>
+      <p>One game. 100 players. 5 original rounds. Survive the chaos and become the last one standing.</p>
+      <div class="row"><button class="btn" id="startBtn">Start Game</button></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x05060c, 1);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05060c);
+scene.fog = new THREE.Fog(0x05060c, 24, 92);
+
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 220);
+camera.position.set(0, 6, 10);
+
+scene.add(new THREE.HemisphereLight(0xa9bfff, 0x17102e, 1.25));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+sun.position.set(-8, 16, 10);
+scene.add(sun);
+const fill = new THREE.PointLight(0x6f57ff, 35, 120, 2);
+fill.position.set(0, 10, 0);
+scene.add(fill);
+
+const clock = new THREE.Clock();
+const ui = {
+  alive: document.getElementById('alive'),
+  roundTxt: document.getElementById('roundTxt'),
+  phaseTxt: document.getElementById('phaseTxt'),
+  timeTxt: document.getElementById('timeTxt'),
+  rules: document.getElementById('rules'),
+  rulesTitle: document.getElementById('rulesTitle'),
+  rules1: document.getElementById('rules1'),
+  rules2: document.getElementById('rules2'),
+  center: document.getElementById('center'),
+  centerBig: document.getElementById('centerBig'),
+  centerSmall: document.getElementById('centerSmall'),
+  overlay: document.getElementById('overlay'),
+  panel: document.getElementById('panel'),
+  startBtn: document.getElementById('startBtn'),
+  flash: document.getElementById('flash'),
+  joyBase: document.getElementById('joyBase'),
+  joyStick: document.getElementById('joyStick'),
+  jumpBtn: document.getElementById('jumpBtn'),
+  actBtn: document.getElementById('actBtn'),
+  targetBtn: document.getElementById('targetBtn'),
+  g1: document.getElementById('g1'),
+  g2: document.getElementById('g2'),
+  g3: document.getElementById('g3'),
+};
+
+const palette = [
+  0xff4666, 0x4d7dff, 0x2de7c6, 0xffcc44
+];
+
+const clamp = THREE.MathUtils.clamp;
+const lerp = THREE.MathUtils.lerp;
+const rand = (a, b) => a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const TAU = Math.PI * 2;
+function angleLerp(a, b, t) {
+  const d = ((b - a + Math.PI) % TAU) - Math.PI;
+  return a + d * t;
+}
+
+const world = new THREE.Group();
+scene.add(world);
+
+function mat(color, em = 0.2) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: em,
+    roughness: 0.82,
+    metalness: 0.03
+  });
+}
+
+function makeActor(colorHex, human = false) {
+  const g = new THREE.Group();
+  const bodyMat = mat(colorHex, 0.22);
+  const skinMat = new THREE.MeshStandardMaterial({
+    color: 0xd8dce8,
+    emissive: 0x11151f,
+    emissiveIntensity: 0.08,
+    roughness: 0.95
+  });
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 1.0, 6), bodyMat);
+  body.position.y = 0.85;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 7, 6), skinMat);
+  head.position.y = 1.55;
+  const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.7, 5), skinMat);
+  leg1.position.set(-0.14, 0.2, 0);
+  const leg2 = leg1.clone();
+  leg2.position.x = 0.14;
+  const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.7, 5), skinMat);
+  armL.position.set(-0.48, 0.95, 0);
+  armL.rotation.z = 0.6;
+  const armR = armL.clone();
+  armR.position.x = 0.48;
+  armR.rotation.z = -0.6;
+
+  g.add(body, head, leg1, leg2, armL, armR);
+  g.scale.setScalar(human ? 1.06 : 0.98);
+  scene.add(g);
+
+  return {
+    human, group: g, body,
+    alive: true, falling: false, fallVel: 0,
+    pushX: 0, pushZ: 0, vy: 0, onGround: true,
+    yaw: 0, speed: human ? 4.7 : 3.1 + Math.random() * 0.8,
+    bob: Math.random() * TAU,
+    reaction: 0, mistake: 0.16 + Math.random() * 0.16, progress: 0
+  };
+}
+
+const fighters = [];
+const player = makeActor(0xffffff, true);
+fighters.push(player);
+for (let i = 0; i < 99; i++) fighters.push(makeActor(palette[i % palette.length], false));
+const aliveFighters = () => fighters.filter(f => f.alive);
+
+const starsGeom = new THREE.BufferGeometry();
+const starCount = 1200;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  const r = 90 + Math.random() * 120;
+  const th = Math.random() * TAU;
+  const ph = Math.acos((Math.random() * 2) - 1) * 0.4;
+  starPos[i * 3 + 0] = Math.cos(th) * Math.sin(ph) * r;
+  starPos[i * 3 + 1] = 25 + Math.sin(ph) * r;
+  starPos[i * 3 + 2] = Math.sin(th) * Math.sin(ph) * r;
+}
+starsGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+scene.add(new THREE.Points(starsGeom, new THREE.PointsMaterial({
+  color: 0xb8c9ff,
+  size: 0.12,
+  transparent: true,
+  opacity: 0.9,
+  depthWrite: false
+})));
+
+const worlds = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+world.add(...worlds);
+
+const island = new THREE.Mesh(
+  new THREE.CylinderGeometry(18, 20, 4.4, 10, 1, false),
+  new THREE.MeshStandardMaterial({ color: 0x13172a, emissive: 0x07142a, emissiveIntensity: 0.25, roughness: 1 })
+);
+island.position.set(0, -3.5, 0);
+world.add(island);
+
+const islandTop = new THREE.Mesh(
+  new THREE.CylinderGeometry(16.2, 16.8, 0.7, 10, 1, false),
+  new THREE.MeshStandardMaterial({ color: 0x1b1f38, emissive: 0x18254b, emissiveIntensity: 0.18, roughness: 1 })
+);
+islandTop.position.y = -0.9;
+world.add(islandTop);
+
+const borderRing = new THREE.Mesh(
+  new THREE.TorusGeometry(16.6, 0.35, 10, 30),
+  new THREE.MeshStandardMaterial({ color: 0x7d8cff, emissive: 0x7d8cff, emissiveIntensity: 1, roughness: 0.45 })
+);
+borderRing.rotation.x = Math.PI / 2;
+borderRing.position.y = -0.65;
+world.add(borderRing);
+
+for (let i = 0; i < 8; i++) {
+  const ang = i / 8 * TAU;
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 5.8, 6), mat(0x10182f, 0.12));
+  pillar.position.set(Math.cos(ang) * 13, 1.8, Math.sin(ang) * 13);
+  world.add(pillar);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 5), mat(palette[i % palette.length], 0.95));
+  bulb.position.copy(pillar.position).add(new THREE.Vector3(0, 2.9, 0));
+  world.add(bulb);
+}
+
+const game = {
+  started: false,
+  over: false,
+  round: 0,
+  safeColor: 0,
+  wave: 0,
+  roundTimer: 0,
+  rulesTimer: 0,
+  shake: 0,
+  slow: 1,
+  slowTimer: 0,
+  playerDown: false,
+  speedScale: 1,
+  wind: 0,
+  flash: 0,
+  arenaBoost: 0,
+  centerTimeout: 0,
+  mutator: null,
+  mutatorTimer: 0,
+  mutatorNext: 10
+};
+
+const keys = {
+  w: false, a: false, s: false, d: false,
+  up: false, left: false, down: false, right: false,
+  space: false, e: false, tab: false,
+  one: false, two: false, three: false
+};
+
+addEventListener('keydown', e => {
+  if (e.code === 'KeyW') keys.w = true;
+  if (e.code === 'KeyA') keys.a = true;
+  if (e.code === 'KeyS') keys.s = true;
+  if (e.code === 'KeyD') keys.d = true;
+  if (e.code === 'ArrowUp') keys.up = true;
+  if (e.code === 'ArrowLeft') keys.left = true;
+  if (e.code === 'ArrowDown') keys.down = true;
+  if (e.code === 'ArrowRight') keys.right = true;
+  if (e.code === 'Space') keys.space = true;
+  if (e.code === 'KeyE') keys.e = true;
+  if (e.code === 'Tab') { keys.tab = true; e.preventDefault(); }
+  if (e.code === 'Digit1') keys.one = true;
+  if (e.code === 'Digit2') keys.two = true;
+  if (e.code === 'Digit3') keys.three = true;
+});
+addEventListener('keyup', e => {
+  if (e.code === 'KeyW') keys.w = false;
+  if (e.code === 'KeyA') keys.a = false;
+  if (e.code === 'KeyS') keys.s = false;
+  if (e.code === 'KeyD') keys.d = false;
+  if (e.code === 'ArrowUp') keys.up = false;
+  if (e.code === 'ArrowLeft') keys.left = false;
+  if (e.code === 'ArrowDown') keys.down = false;
+  if (e.code === 'ArrowRight') keys.right = false;
+  if (e.code === 'Space') keys.space = false;
+  if (e.code === 'KeyE') keys.e = false;
+  if (e.code === 'Tab') keys.tab = false;
+  if (e.code === 'Digit1') keys.one = false;
+  if (e.code === 'Digit2') keys.two = false;
+  if (e.code === 'Digit3') keys.three = false;
+});
+
+const joy = { active: false, id: null, cx: 0, cy: 0, x: 0, y: 0 };
+const joyR = 46;
+function setJoy(px, py) {
+  const dx = px - joy.cx, dy = py - joy.cy;
+  const len = Math.hypot(dx, dy);
+  const c = Math.min(1, len / joyR);
+  joy.x = (dx / (len || 1)) * c;
+  joy.y = (dy / (len || 1)) * c;
+  ui.joyStick.style.transform = `translate(calc(-50% + ${joy.x * joyR}px), calc(-50% + ${joy.y * joyR}px))`;
+}
+ui.joyBase.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  joy.active = true; joy.id = e.pointerId;
+  const r = ui.joyBase.getBoundingClientRect();
+  joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2;
+  setJoy(e.clientX, e.clientY);
+  ui.joyBase.setPointerCapture(e.pointerId);
+});
+ui.joyBase.addEventListener('pointermove', e => {
+  if (joy.active && e.pointerId === joy.id) setJoy(e.clientX, e.clientY);
+});
+function endJoy(e) {
+  if (e.pointerId !== joy.id) return;
+  joy.active = false; joy.id = null; joy.x = 0; joy.y = 0;
+  ui.joyStick.style.transform = 'translate(-50%,-50%)';
+}
+ui.joyBase.addEventListener('pointerup', endJoy);
+ui.joyBase.addEventListener('pointercancel', endJoy);
+
+let jumpQueued = false, actQueued = false, targetQueued = false, gQueued = 0;
+ui.jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); jumpQueued = true; });
+ui.actBtn.addEventListener('pointerdown', e => { e.preventDefault(); actQueued = true; });
+ui.targetBtn.addEventListener('pointerdown', e => { e.preventDefault(); targetQueued = true; });
+ui.g1.addEventListener('pointerdown', e => { e.preventDefault(); gQueued = 1; });
+ui.g2.addEventListener('pointerdown', e => { e.preventDefault(); gQueued = 2; });
+ui.g3.addEventListener('pointerdown', e => { e.preventDefault(); gQueued = 3; });
+
+function showRules(title, a, b, ms = 2200) {
+  ui.rulesTitle.textContent = title;
+  ui.rules1.textContent = a;
+  ui.rules2.textContent = b;
+  ui.rules.classList.remove('hidden');
+  game.rulesTimer = ms / 1000;
+}
+function showCenter(big, small, hold = 1.3) {
+  ui.centerBig.textContent = big;
+  ui.centerSmall.textContent = small;
+  ui.center.classList.remove('hidden');
+  clearTimeout(game.centerTimeout);
+  game.centerTimeout = setTimeout(() => ui.center.classList.add('hidden'), hold * 1000);
+}
+function openOverlay(title, text, buttons) {
+  ui.overlay.classList.remove('hidden');
+  ui.panel.innerHTML = `<h2>${title}</h2><p>${text}</p><div class="row">${
+    buttons.map((b, i) => `<button class="btn ${b.alt ? 'alt' : ''}" data-i="${i}">${b.label}</button>`).join('')
+  }</div>`;
+  ui.panel.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = +btn.dataset.i;
+      buttons[idx]?.onClick?.();
+    });
+  });
+}
+function hideOverlay() { ui.overlay.classList.add('hidden'); }
+
+function kill(f) {
+  if (!f.alive || f.falling) return;
+  f.alive = false;
+  f.falling = true;
+  f.fallVel = -0.2 - Math.random() * 0.3;
+  f.pushX += (Math.random() - 0.5) * 0.8;
+  f.pushZ += (Math.random() - 0.5) * 0.8;
+  game.shake = Math.max(game.shake, 0.3);
+  game.slow = Math.min(game.slow, 0.45);
+  game.slowTimer = Math.max(game.slowTimer, 0.22);
+
+  if (f === player && !game.over) {
+    game.playerDown = true;
+    openOverlay('You were eliminated', 'You can spectate the remaining players or restart immediately.', [
+      { label: 'Restart', onClick: () => location.reload() },
+      { label: 'Close', alt: true, onClick: hideOverlay }
+    ]);
+    showCenter('ELIMINATED', 'Spectating the remaining fighters.', 999);
+  }
+}
+function moveToward(f, tx, tz, dt, spd) {
+  const dx = tx - f.group.position.x, dz = tz - f.group.position.z, d = Math.hypot(dx, dz) || 1;
+  const nx = dx / d, nz = dz / d;
+  f.group.position.x += nx * spd * dt;
+  f.group.position.z += nz * spd * dt;
+  f.yaw = Math.atan2(nx, nz);
+}
+function clampArena(f, r = 15) {
+  f.group.position.x = clamp(f.group.position.x, -r, r);
+  f.group.position.z = clamp(f.group.position.z, -r, r);
+}
+
+const round1 = { tiles: [], grid: 8, step: 2.1, size: 1.78 };
+const round2 = { hammers: [], boulders: [], timer: 45 };
+const round3 = { queue: [], match: null };
+const round4 = { bad: 0, timer: 0, choices: new Map() };
+const round5 = { radius: 5.2, baseRadius: 5.2, timer: 0, fighters: [] };
+
+function buildRound1() {
+  worlds[0].clear();
+  const start = -((round1.grid - 1) * round1.step) / 2;
+  for (let z = 0; z < round1.grid; z++) {
+    for (let x = 0; x < round1.grid; x++) {
+      const idx = z * round1.grid + x;
+      const colorIndex = (x + z * 2) % palette.length;
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(round1.size, 0.28, round1.size),
+        new THREE.MeshStandardMaterial({
+          color: palette[colorIndex],
+          emissive: palette[colorIndex],
+          emissiveIntensity: 0.16,
+          roughness: 0.95
+        })
+      );
+      mesh.position.set(start + x * round1.step, 0, start + z * round1.step);
+      worlds[0].add(mesh);
+      round1.tiles[idx] = { mesh, colorIndex, base: mesh.position.clone(), sink: 0, glow: 0 };
+    }
+  }
+}
+function buildRound2() {
+  worlds[1].clear();
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a2140, emissive: 0x0d1634, emissiveIntensity: 0.24, roughness: 0.95 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x243057, emissive: 0x18254b, emissiveIntensity: 0.22, roughness: 0.9 });
+
+  for (let i = 0; i < 18; i++) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(8, 0.34, 2.2), floorMat);
+    seg.position.set(0, -0.02, -18 + i * 2.1);
+    worlds[1].add(seg);
+  }
+  const leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1, 38), railMat);
+  leftRail.position.set(-4.1, 0.45, 0);
+  worlds[1].add(leftRail);
+  const rightRail = leftRail.clone();
+  rightRail.position.x = 4.1;
+  worlds[1].add(rightRail);
+
+  round2.hammers = [];
+  const hammerGeom = new THREE.BoxGeometry(3.4, 0.34, 0.9);
+  for (let i = 0; i < 4; i++) {
+    const pivot = new THREE.Group();
+    pivot.position.set(i % 2 === 0 ? -4.7 : 4.7, 0.9, -10 + i * 8);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 3.2, 6), railMat);
+    pole.position.y = 1.1;
+    pivot.add(pole);
+    const arm = new THREE.Group();
+    arm.position.y = 1.25;
+    const head = new THREE.Mesh(hammerGeom, mat(palette[i % palette.length], 0.95));
+    head.position.x = i % 2 === 0 ? 1.4 : -1.4;
+    arm.add(head);
+    pivot.add(arm);
+    worlds[1].add(pivot);
+    round2.hammers.push({ pivot, arm, dir: i % 2 === 0 ? 1 : -1, speed: 1.3 + i * 0.15, phase: Math.random() * TAU });
+  }
+  round2.boulders = [];
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), mat(0x7f92ff, 0.75));
+    b.position.set(-5.0 + i * 5, 0.7, -15 + i * 12);
+    worlds[1].add(b);
+    round2.boulders.push({ mesh: b, vx: i % 2 ? -1.8 : 1.8 });
+  }
+  const finish = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.12, 1.2), mat(0x2de7c6, 1));
+  finish.position.set(0, 0.2, 19);
+  worlds[1].add(finish);
+  round2.timer = 45;
+}
+function buildRound3() {
+  worlds[2].clear();
+  const ground = new THREE.Mesh(
+    new THREE.CylinderGeometry(11.5, 12.4, 0.45, 12, 1),
+    new THREE.MeshStandardMaterial({ color: 0x16203e, emissive: 0x0f1730, emissiveIntensity: 0.25, roughness: 0.95 })
+  );
+  ground.position.y = -0.7;
+  worlds[2].add(ground);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(8.8, 0.24, 8, 28), mat(0x7d8cff, 1));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = -0.45;
+  worlds[2].add(ring);
+  const podium = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.7, 8), mat(0x182141, 0.2));
+  podium.position.y = -0.35;
+  worlds[2].add(podium);
+  round3.queue = [];
+  round3.match = null;
+}
+function buildRound4() {
+  worlds[3].clear();
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(18, 0.36, 14), new THREE.MeshStandardMaterial({ color: 0x18203b, emissive: 0x0b1430, emissiveIntensity: 0.25, roughness: 0.95 }));
+  floor.position.y = -0.1;
+  worlds[3].add(floor);
+  for (let i = 0; i < 3; i++) {
+    const x = -6 + i * 6;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(3, 4.8, 0.5), mat(palette[i], 0.65));
+    frame.position.set(x, 2.0, 0);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.0, 0.35), new THREE.MeshStandardMaterial({ color: 0x0f1424, emissive: 0x10192f, emissiveIntensity: 0.25, roughness: 0.9 }));
+    door.position.set(x, 1.85, 0.1);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 0.5), mat(palette[i], 0.9));
+    top.position.set(x, 4.6, 0);
+    worlds[3].add(frame, door, top);
+  }
+  round4.bad = 0;
+  round4.timer = 0;
+  round4.choices = new Map();
+}
+function buildRound5() {
+  worlds[4].clear();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 8.2, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0x18203c, emissive: 0x101a36, emissiveIntensity: 0.25, roughness: 0.95 }));
+  base.position.y = -0.5;
+  worlds[4].add(base);
+  round5.ring = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.22, 8, 28), mat(0xffcc44, 1));
+  round5.ring.rotation.x = Math.PI / 2;
+  round5.ring.position.y = -0.35;
+  worlds[4].add(round5.ring);
+  round5.baseRadius = 5.2;
+  round5.radius = 5.2;
+  round5.timer = 0;
+  round5.fighters = [];
+}
+buildRound1();
+buildRound2();
+buildRound3();
+buildRound4();
+buildRound5();
+
+function resetActors() {
+  player.alive = true;
+  player.falling = false;
+  player.fallVel = 0;
+  player.pushX = 0;
+  player.pushZ = 0;
+  player.vy = 0;
+  player.onGround = true;
+  player.group.visible = true;
+  player.group.position.set(0, 0, 9);
+  player.yaw = Math.PI;
+
+  for (const f of fighters) {
+    if (f === player) continue;
+    f.alive = true;
+    f.falling = false;
+    f.fallVel = 0;
+    f.pushX = 0;
+    f.pushZ = 0;
+    f.vy = 0;
+    f.onGround = true;
+    f.group.visible = true;
+    f.group.position.set(rand(-8, 8), 0, rand(-8, 8));
+    f.yaw = Math.random() * TAU;
+    f.reaction = rand(0, 1.2);
+    f.mistake = 0.16 + Math.random() * 0.16;
+    f.speed = 3.1 + Math.random() * 0.8;
+    f.progress = 0;
+  }
+}
+function setWorldVisible(n) {
+  for (let i = 0; i < worlds.length; i++) worlds[i].visible = i + 1 === n;
+}
+
+function startGame() {
+  hideOverlay();
+  game.started = true;
+  game.over = false;
+  game.round = 1;
+  game.playerDown = false;
+  game.speedScale = 1;
+  game.wind = 0;
+  game.flash = 0;
+  game.arenaBoost = 0;
+  game.mutator = null;
+  game.mutatorTimer = 0;
+  game.mutatorNext = 8 + Math.random() * 6;
+  resetActors();
+  setWorldVisible(1);
+  showCenter('READY', 'Night island. Neon lights. 100 fighters.', 1.6);
+  startRound1();
+}
+function startRound1() {
+  game.round = 1;
+  game.wave = 0;
+  setWorldVisible(1);
+  showRules('Vanishing Floor', 'Reach the announced color before the time ends.', 'Wrong tiles disappear. Stand on the safe color.', 2200);
+  showCenter('ROUND 1', 'Vanishing Floor', 1.4);
+  nextWave1();
+}
+function nextWave1() {
+  game.wave++;
+  game.safeColor = randi(0, 3);
+  game.roundTimer = Math.max(2, 4 - (game.wave - 1) * 0.45);
+  showRules(`Vanishing Floor - Wave ${game.wave}`, `Run to tile color ${game.safeColor + 1}.`, 'Wrong color sinks after countdown.', 1600);
+}
+function startRound2() {
+  game.round = 2;
+  setWorldVisible(2);
+  showRules('Hammer Zone', 'Dodge rotating hammers and moving boulders.', 'Reach the finish before time ends.', 2200);
+  showCenter('ROUND 2', 'Hammer Zone', 1.4);
+  round2.timer = 45;
+  for (const f of aliveFighters()) {
+    f.group.visible = true;
+    f.group.position.set(rand(-2.8, 2.8), 0, rand(-16, -14));
+    f.yaw = 0;
+    f.reaction = rand(0, 0.6);
+    f.speed = 3.0 + Math.random() * 0.8;
+    f.progress = 0;
+  }
+  player.group.position.set(0, 0, -16);
+  player.yaw = 0;
+}
+function startRound3() {
+  game.round = 3;
+  setWorldVisible(3);
+  showRules('Luck Blaster', 'Choose a target. Blank shots pass the blaster.', 'The energy shot eliminates the target.', 2400);
+  showCenter('ROUND 3', 'Luck Blaster', 1.4);
+  buildBlasterQueue();
+  startBlasterMatch();
+}
+function startRound4() {
+  game.round = 4;
+  setWorldVisible(4);
+  showRules('Three Gates', 'Pick one gate before the reveal.', 'One gate eliminates. The other two are safe.', 2200);
+  showCenter('ROUND 4', 'Three Gates', 1.4);
+  resetRound4();
+}
+function startRound5() {
+  game.round = 5;
+  setWorldVisible(5);
+  showRules('Final Push', 'A shrinking platform. Push your rival out.', 'Last fighter standing wins the crown.', 2200);
+  showCenter('FINAL', '1v1 Push Fight', 1.5);
+  resetRound5();
+}
+function advanceRound() {
+  if (game.round === 1) startRound2();
+  else if (game.round === 2) startRound3();
+  else if (game.round === 3) startRound4();
+  else if (game.round === 4) startRound5();
+  else if (game.round === 5) finishGame();
+}
+
+function finishGame() {
+  if (game.over) return;
+  game.over = true;
+  const youWon = player.alive && !player.falling && aliveFighters().includes(player) && aliveFighters().length <= 1;
+  openOverlay(youWon ? 'You Win' : 'Game Over', youWon ? 'You became the last survivor in Aakhri 100.' : 'Try again and survive the final duel.', [
+    { label: 'Restart', onClick: () => location.reload() },
+    { label: 'Close', alt: true, onClick: hideOverlay }
+  ]);
+  showCenter(youWon ? 'CHAMPION' : 'DEFEATED', youWon ? 'You are the last one standing.' : 'Spectate or restart.', 999);
+}
+
+function inputMove() {
+  let ix = (keys.d || keys.right ? 1 : 0) - (keys.a || keys.left ? 1 : 0);
+  let iy = (keys.w || keys.up ? 1 : 0) - (keys.s || keys.down ? 1 : 0);
+  ix += joy.x;
+  iy += -joy.y;
+  const len = Math.hypot(ix, iy);
+  if (len > 1) { ix /= len; iy /= len; }
+  return { ix, iy };
+}
+function cameraBasis() {
+  const look = new THREE.Vector3();
+  camera.getWorldDirection(look);
+  const forward = new THREE.Vector3(-look.x, 0, -look.z);
+  if (forward.lengthSq() < 0.001) forward.set(0, 0, 1);
+  forward.normalize();
+  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), forward).multiplyScalar(-1).normalize();
+  return { forward, right };
+}
+function spectateTarget() {
+  return aliveFighters().find(f => f !== player) || player;
+}
+
+function updatePlayer(dt) {
+  if (!player.alive || player.falling) return;
+  const { ix, iy } = inputMove();
+
+  if (game.round === 1 || game.round === 2 || game.round === 5) {
+    const { forward, right } = cameraBasis();
+    const mv = new THREE.Vector3().addScaledVector(right, ix).addScaledVector(forward, iy);
+    if (mv.length() > 0.01) {
+      mv.normalize();
+      player.group.position.addScaledVector(mv, 4.8 * dt * game.speedScale);
+      player.yaw = angleLerp(player.yaw, Math.atan2(mv.x, mv.z), 1 - Math.pow(0.001, dt));
+    }
+  }
+  if ((keys.space || jumpQueued) && (game.round === 1 || game.round === 2 || game.round === 5) && player.onGround) {
+    player.vy = 5.6;
+    player.onGround = false;
+  }
+  if (jumpQueued) jumpQueued = false;
+
+  if (actQueued) {
+    if (game.round === 1 || game.round === 2 || game.round === 5) pushNearby(player);
+    else if (game.round === 3) fireBlaster(true);
+    actQueued = false;
+  }
+  if (targetQueued) {
+    if (game.round === 3) cycleTarget();
+    targetQueued = false;
+  }
+  if (keys.tab) { keys.tab = false; if (game.round === 3) cycleTarget(); }
+  if (keys.one) { keys.one = false; if (game.round === 4) chooseGate(0); }
+  if (keys.two) { keys.two = false; if (game.round === 4) chooseGate(1); }
+  if (keys.three) { keys.three = false; if (game.round === 4) chooseGate(2); }
+
+  player.vy -= 12.5 * dt;
+  player.group.position.y += player.vy * dt;
+  if (player.group.position.y <= 0) { player.group.position.y = 0; player.vy = 0; player.onGround = true; }
+
+  player.group.position.x += player.pushX * dt;
+  player.group.position.z += player.pushZ * dt;
+  player.pushX *= Math.pow(0.05, dt);
+  player.pushZ *= Math.pow(0.05, dt);
+
+  player.group.position.x += game.wind * dt * 0.4;
+  clampArena(player, game.round === 5 ? round5.radius + 0.8 : 15);
+  player.group.rotation.y = player.yaw;
+}
+function pushNearby(f) {
+  let hit = 0;
+  for (const o of aliveFighters()) {
+    if (o === f || o.falling || !o.alive) continue;
+    const dx = o.group.position.x - f.group.position.x, dz = o.group.position.z - f.group.position.z, d = Math.hypot(dx, dz);
+    if (d < 2.2) {
+      const p = (2.2 - d) / 2.2;
+      o.pushX += (dx / (d || 1)) * (4.1 + p * 4.5);
+      o.pushZ += (dz / (d || 1)) * (4.1 + p * 4.5);
+      o.vy = Math.max(o.vy, 2.2 + p * 1.8);
+      hit++;
+    }
+  }
+  if (hit > 0) {
+    game.shake = Math.max(game.shake, 0.12 + hit * 0.02);
+    game.slow = Math.min(game.slow, 0.65);
+    game.slowTimer = Math.max(game.slowTimer, 0.12);
+  }
+}
+function updateBot(f, dt) {
+  if (!f.alive && !f.falling) return;
+
+  if (f.falling) {
+    f.fallVel -= 12.5 * dt;
+    f.group.position.y += f.fallVel * dt;
+    f.group.position.x += f.pushX * dt;
+    f.group.position.z += f.pushZ * dt;
+    f.group.rotation.x += 0.8 * dt;
+    f.group.rotation.z += 1.0 * dt;
+    return;
+  }
+
+  if (game.round === 1) {
+    if (f.reaction > 0) f.reaction -= dt;
+    else {
+      let best = null, bestD = 1e9;
+      for (const t of round1.tiles) {
+        if (t.colorIndex !== game.safeColor) continue;
+        const d = Math.hypot(f.group.position.x - t.base.x, f.group.position.z - t.base.z);
+        if (d < bestD) { bestD = d; best = t.base; }
+      }
+      if (best) moveToward(f, best.x, best.z, dt, f.speed * game.speedScale);
+      if (Math.random() < f.mistake * 0.01) f.group.position.x += (Math.random() - 0.5) * 0.2;
+      clampArena(f, 9.2);
+    }
+  } else if (game.round === 2) {
+    if (f.reaction > 0) f.reaction -= dt;
+    else {
+      f.group.position.z += (2.7 + Math.random() * 0.6) * dt * game.speedScale;
+      if (Math.abs(f.group.position.x) > 3.8 && Math.random() < 0.3) f.group.position.x *= 0.98;
+      if (Math.abs(f.group.position.x) > 4.8 || f.group.position.z < -18.8 || f.group.position.z > 19.5) kill(f);
+      f.progress = clamp((f.group.position.z + 18) / 37, 0, 1);
+    }
+  } else if (game.round === 3) {
+    if (round3.match && round3.match.group.includes(f)) {
+      const m = round3.match;
+      if (f === m.holder) {
+        m.holderDelay -= dt;
+        if (f !== player && m.holderDelay <= 0) {
+          const others = m.group.filter(x => x !== f && x.alive);
+          if (others.length) {
+            m.targetIndex = m.group.indexOf(others[randi(0, others.length - 1)]);
+            fireBlaster(false);
+          }
+        }
+      }
+    }
+  } else if (game.round === 4) {
+    if (!round4.choices.has(f)) {
+      f.reaction -= dt;
+      if (f.reaction <= 0) chooseGateFor(f, randi(0, 2));
+    }
+  } else if (game.round === 5) {
+    const opp = round5.fighters.find(x => x !== f && x.alive && !x.falling);
+    if (opp) {
+      const dx = opp.group.position.x - f.group.position.x, dz = opp.group.position.z - f.group.position.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 1.6) {
+        f.group.position.x += dx / d * f.speed * 0.55 * dt * game.speedScale;
+        f.group.position.z += dz / d * f.speed * 0.55 * dt * game.speedScale;
+        f.yaw = angleLerp(f.yaw, Math.atan2(dx, dz), 1 - Math.pow(0.001, dt));
+      } else if (Math.random() < 0.06) {
+        f.pushX += (f.group.position.x - opp.group.position.x) * 4.2;
+        f.pushZ += (f.group.position.z - opp.group.position.z) * 4.2;
+        f.vy = Math.max(f.vy, 2.6);
+        game.shake = Math.max(game.shake, 0.12);
+      }
+    }
+    if (Math.hypot(f.group.position.x, f.group.position.z) > round5.radius + 0.45) kill(f);
+  }
+
+  f.vy -= 12.5 * dt;
+  f.group.position.y += f.vy * dt;
+  if (f.group.position.y <= 0) { f.group.position.y = 0; f.vy = 0; f.onGround = true; }
+  f.group.position.x += f.pushX * dt;
+  f.group.position.z += f.pushZ * dt;
+  f.pushX *= Math.pow(0.06, dt);
+  f.pushZ *= Math.pow(0.06, dt);
+  f.group.position.x += game.wind * dt * 0.2;
+  f.group.rotation.y = f.yaw;
+  f.bob += dt * 8;
+  if (f.alive) f.group.position.y = Math.max(0, Math.sin(f.bob) * 0.03);
+}
+
+function tileIndexAt(x, z) {
+  const start = -((round1.grid - 1) * round1.step) / 2;
+  const ix = Math.round((x - start) / round1.step);
+  const iz = Math.round((z - start) / round1.step);
+  if (ix < 0 || ix >= round1.grid || iz < 0 || iz >= round1.grid) return -1;
+  return iz * round1.grid + ix;
+}
+function updateRound1(dt) {
+  ui.phaseTxt.textContent = `R1 / ${game.safeColor + 1}`;
+  if (game.roundTimer > 0) {
+    game.roundTimer -= dt;
+    ui.timeTxt.textContent = game.roundTimer.toFixed(1);
+    if (game.roundTimer <= 0) resolveR1();
+  }
+  for (const t of round1.tiles) {
+    const safe = t.colorIndex === game.safeColor;
+    if (!safe) t.sink = Math.min(1, t.sink + dt * 2.5);
+    else t.sink = Math.max(0, t.sink - dt * 1.8);
+    t.mesh.position.y = -t.sink * 2.8;
+    t.mesh.scale.y = lerp(1, 0.07, t.sink);
+    const c = new THREE.Color(palette[t.colorIndex]);
+    t.mesh.material.color.copy(c);
+    t.mesh.material.emissive.copy(c);
+  }
+}
+function resolveR1() {
+  for (const f of aliveFighters()) {
+    const idx = tileIndexAt(f.group.position.x, f.group.position.z);
+    if (idx < 0 || round1.tiles[idx].colorIndex !== game.safeColor) kill(f);
+  }
+  if (aliveFighters().length <= 70 || game.wave >= 6) {
+    trimToGoal(70);
+    advanceRound();
+  } else {
+    nextWave1();
+  }
+}
+function trimToGoal(goal) {
+  const a = aliveFighters();
+  if (a.length <= goal) return;
+  const keep = new Set();
+  if (player.alive) keep.add(player);
+  a.sort((a, b) => (b.progress || 0) - (a.progress || 0));
+  for (const f of a) {
+    if (keep.size < goal && !keep.has(f)) keep.add(f);
+  }
+  for (const f of a) if (!keep.has(f)) kill(f);
+}
+
+function updateRound2(dt) {
+  ui.phaseTxt.textContent = 'R2 / Hammer Zone';
+  round2.timer -= dt;
+  ui.timeTxt.textContent = round2.timer.toFixed(1);
+
+  for (const h of round2.hammers) {
+    h.phase += dt * h.speed * game.speedScale;
+    const swing = Math.sin(h.phase) * 0.95;
+    h.arm.rotation.y = swing * (h.dir > 0 ? 1 : -1);
+  }
+  for (const b of round2.boulders) {
+    b.mesh.position.x += b.vx * dt * game.speedScale;
+    if (Math.abs(b.mesh.position.x) > 3.2) b.vx *= -1;
+    b.mesh.rotation.z += b.vx * dt * 1.4;
+  }
+
+  for (const f of aliveFighters()) {
+    if (f !== player) {
+      f.group.position.z += (2.8 + Math.random() * 0.8) * dt * game.speedScale;
+      if (Math.random() < 0.03) f.group.position.x += (Math.random() - 0.5) * 0.4;
+    }
+    if (Math.abs(f.group.position.x) > 4.8 || f.group.position.z < -18.8 || f.group.position.z > 19.5) kill(f);
+    f.progress = clamp((f.group.position.z + 18) / 37, 0, 1);
+
+    for (const h of round2.hammers) {
+      const headX = h.pivot.position.x + Math.sin(h.phase) * 1.8 * h.dir;
+      const dz = Math.abs(f.group.position.z - h.pivot.position.z);
+      const dx = Math.abs(f.group.position.x - headX);
+      if (dz < 1.4 && dx < 1.0 && f.group.position.y < 1.1) {
+        f.pushX += Math.sign(f.group.position.x - h.pivot.position.x) * 5.0;
+        f.pushZ += (Math.random() - 0.5) * 2.0;
+        f.vy = Math.max(f.vy, 2.8);
+        if (Math.random() < 0.15) kill(f);
+      }
+    }
+    for (const b of round2.boulders) {
+      const d = Math.hypot(f.group.position.x - b.mesh.position.x, f.group.position.z - b.mesh.position.z);
+      if (d < 1.1) {
+        f.pushX += (f.group.position.x - b.mesh.position.x) * 4.2;
+        f.pushZ += (f.group.position.z - b.mesh.position.z) * 4.2;
+        f.vy = Math.max(f.vy, 3.0);
+        if (Math.random() < 0.25) kill(f);
+      }
+    }
+  }
+
+  if (round2.timer <= 0 || aliveFighters().length <= 45) {
+    trimToGoal(45);
+    if (aliveFighters().length <= 45) advanceRound();
+    else round2.timer = 8;
+  }
+}
+
+function buildBlasterQueue() {
+  const a = aliveFighters().slice();
+  a.sort((x, y) => (x === player ? -999 : 0) - (y === player ? -999 : 0));
+  round3.queue = [];
+  for (let i = 0; i < a.length; i += 4) round3.queue.push(a.slice(i, i + 4));
+}
+function resetBlasterPositions(group) {
+  const slots = [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3]];
+  for (let i = 0; i < group.length; i++) {
+    const f = group[i];
+    f.group.position.set(slots[i][0], 0, slots[i][1]);
+    f.yaw = Math.atan2(-f.group.position.x, -f.group.position.z);
+    f.body.material.emissiveIntensity = f === player ? 1.0 : 0.25;
+  }
+}
+function currentTarget() {
+  const m = round3.match;
+  return m ? m.group[m.targetIndex] || null : null;
+}
+function cycleTarget() {
+  const m = round3.match;
+  if (!m || m.holder !== player) return;
+  const others = m.group.filter(f => f !== player && f.alive);
+  if (!others.length) return;
+  const cur = m.group[m.targetIndex];
+  let idx = others.indexOf(cur);
+  idx = (idx + 1) % others.length;
+  m.targetIndex = m.group.indexOf(others[idx]);
+}
+function syncBlasterGlow() {
+  if (!round3.match) return;
+  for (const f of round3.match.group) f.body.material.emissiveIntensity = f === round3.match.holder ? 1.0 : 0.18;
+  const t = currentTarget();
+  if (t) t.body.material.emissiveIntensity = Math.max(t.body.material.emissiveIntensity, 0.5);
+}
+function startBlasterMatch() {
+  if (aliveFighters().length <= 20) { advanceRound(); return; }
+  if (!round3.queue || round3.queue.length === 0) buildBlasterQueue();
+  const group = round3.queue.shift();
+  if (!group || group.length < 2) {
+    if (aliveFighters().length <= 20) advanceRound();
+    else { buildBlasterQueue(); startBlasterMatch(); }
+    return;
+  }
+  resetBlasterPositions(group);
+  const holder = group.includes(player) ? player : group[0];
+  round3.match = {
+    group, holder,
+    targetIndex: Math.min(1, group.length - 1),
+    energyAt: randi(0, 4),
+    shot: 0,
+    holderDelay: 0.8,
+    ended: false,
+    playerAuto: 0
+  };
+  showCenter(holder === player ? 'YOUR TURN' : 'BATTLE', holder === player ? 'Pick a target, then fire.' : 'Watch the blaster turn over the group.', 1.2);
+  syncBlasterGlow();
+}
+function fireBlaster() {
+  const m = round3.match;
+  if (!m || m.ended || !m.group.includes(m.holder)) return;
+  const target = currentTarget();
+  if (!target || target === m.holder || !target.alive) return;
+  m.shot++;
+  const energyNow = (m.shot - 1) === m.energyAt;
+  if (energyNow) {
+    kill(target);
+    m.ended = true;
+    round3.match = null;
+    game.shake = Math.max(game.shake, 0.22);
+    game.slow = Math.min(game.slow, 0.4);
+    game.slowTimer = Math.max(game.slowTimer, 0.2);
+    showCenter('ELIMINATION', 'The energy shot struck.', 0.9);
+    setTimeout(() => {
+      if (aliveFighters().length <= 20) advanceRound();
+      else { buildBlasterQueue(); startBlasterMatch(); }
+    }, 650);
+  } else {
+    m.holder = target;
+    m.targetIndex = m.group.findIndex(f => f !== m.holder && f.alive);
+    if (m.targetIndex < 0) m.targetIndex = m.group.findIndex(f => f !== m.holder);
+    if (m.holder === player) m.playerAuto = 0;
+    else m.holderDelay = 0.65;
+    syncBlasterGlow();
+  }
+}
+function updateRound3(dt) {
+  ui.phaseTxt.textContent = 'R3 / Luck Blaster';
+  ui.timeTxt.textContent = `${aliveFighters().length} left`;
+  if (!round3.match) return;
+  const m = round3.match;
+
+  if (m.holder === player) {
+    const t = currentTarget();
+    if (t) t.body.material.emissiveIntensity = 0.55;
+    m.playerAuto += dt;
+    if (m.playerAuto > 6) { m.playerAuto = 0; fireBlaster(); }
+  } else {
+    m.holderDelay -= dt;
+    if (m.holderDelay <= 0) {
+      const choices = m.group.filter(f => f !== m.holder && f.alive);
+      if (choices.length) {
+        m.targetIndex = m.group.indexOf(choices[randi(0, choices.length - 1)]);
+        fireBlaster();
+      }
+    }
+  }
+  if (aliveFighters().length <= 20 && !game.over) {
+    round3.match = null;
+    advanceRound();
+  }
+}
+
+function chooseGate(n) {
+  if (game.round !== 4 || round4.choices.has(player)) return;
+  round4.choices.set(player, n);
+}
+function chooseGateFor(f, n) {
+  if (round4.choices.has(f) || !f.alive || f.falling) return;
+  round4.choices.set(f, n);
+}
+function resetRound4() {
+  round4.choices.clear();
+  round4.bad = randi(0, 2);
+  round4.timer = 8;
+  for (const f of aliveFighters()) {
+    f.group.position.set(-8 + (fighters.indexOf(f) % 10) * 1.6, 0, -9 - Math.floor(fighters.indexOf(f) / 10) * 0.3);
+    f.yaw = 0;
+    f.reaction = rand(0, 2.4);
+  }
+}
+function updateRound4(dt) {
+  ui.phaseTxt.textContent = 'R4 / Three Gates';
+  ui.timeTxt.textContent = `${Math.ceil(round4.timer)}s`;
+  round4.timer -= dt;
+
+  for (const f of aliveFighters()) {
+    if (f !== player && !round4.choices.has(f)) {
+      f.reaction -= dt;
+      if (f.reaction <= 0) chooseGateFor(f, randi(0, 2));
+    }
+  }
+  if (gQueued) { chooseGate(gQueued - 1); gQueued = 0; }
+  if (round4.timer <= 0 || round4.choices.size >= aliveFighters().length) resolveRound4();
+}
+function resolveRound4() {
+  const bad = round4.bad;
+  for (const [f, choice] of round4.choices.entries()) {
+    if (choice === bad) kill(f);
+  }
+  for (const f of aliveFighters()) {
+    if (!round4.choices.has(f) && randi(0, 2) === bad) kill(f);
+  }
+  round4.choices.clear();
+
+  if (aliveFighters().length <= 2) {
+    advanceRound();
+    return;
+  }
+  trimToGoal(2);
+  startRound5();
+}
+
+function resetRound5() {
+  const a = aliveFighters();
+  const p = a[0], q = a[1] || a[0];
+  if (!p || !q) return;
+  p.group.position.set(-1.8, 0, 0);
+  q.group.position.set(1.8, 0, 0);
+  p.yaw = Math.PI / 2;
+  q.yaw = -Math.PI / 2;
+  round5.timer = 0;
+  round5.radius = round5.baseRadius;
+  round5.fighters = [p, q];
+}
+function updateRound5(dt) {
+  ui.phaseTxt.textContent = 'R5 / Final Push';
+  round5.timer += dt;
+  round5.radius = Math.max(1.6, round5.baseRadius - round5.timer * 0.06 - game.arenaBoost);
+  round5.ring.scale.set(round5.radius / round5.baseRadius, 1, round5.radius / round5.baseRadius);
+  ui.timeTxt.textContent = round5.radius.toFixed(1);
+
+  const a = aliveFighters();
+  round5.fighters = a;
+  if (a.length <= 1) { finishGame(); return; }
+
+  if (player.alive && !player.falling && Math.hypot(player.group.position.x, player.group.position.z) > round5.radius + 0.45) kill(player);
+  const bot = a.find(f => f !== player);
+  if (bot && bot.alive && !bot.falling) {
+    const d = Math.hypot(bot.group.position.x, bot.group.position.z);
+    if (d > round5.radius + 0.45) kill(bot);
+  }
+
+  if (bot && bot.alive && !bot.falling) {
+    const dx = player.group.position.x - bot.group.position.x, dz = player.group.position.z - bot.group.position.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 1.7) {
+      bot.group.position.x += dx / d * bot.speed * 0.55 * dt * game.speedScale;
+      bot.group.position.z += dz / d * bot.speed * 0.55 * dt * game.speedScale;
+      bot.yaw = angleLerp(bot.yaw, Math.atan2(dx, dz), 1 - Math.pow(0.001, dt));
+    } else if (Math.random() < 0.06) {
+      bot.pushX += (bot.group.position.x - player.group.position.x) * 4.2;
+      bot.pushZ += (bot.group.position.z - player.group.position.z) * 4.2;
+      bot.vy = Math.max(bot.vy, 2.6);
+      game.shake = Math.max(game.shake, 0.12);
+    }
+  }
+}
+
+function updateRound(dt) {
+  if (game.rulesTimer > 0) {
+    game.rulesTimer -= dt;
+    if (game.rulesTimer <= 0) ui.rules.classList.add('hidden');
+  }
+  if (game.round === 1) updateRound1(dt);
+  else if (game.round === 2) updateRound2(dt);
+  else if (game.round === 3) updateRound3(dt);
+  else if (game.round === 4) updateRound4(dt);
+  else if (game.round === 5) updateRound5(dt);
+}
+
+function updateUI() {
+  ui.alive.textContent = String(aliveFighters().length).padStart(2, '0');
+  ui.roundTxt.textContent = `${game.round} / 5`;
+  ui.phaseTxt.textContent = game.round === 0 ? 'READY' :
+    game.round === 1 ? `R1 / ${game.safeColor + 1}` :
+    game.round === 2 ? 'HAMMER ZONE' :
+    game.round === 3 ? 'LUCK BLASTER' :
+    game.round === 4 ? 'THREE GATES' : 'FINAL PUSH';
+  if (game.round === 1) ui.timeTxt.textContent = game.roundTimer.toFixed(1);
+  else if (game.round === 2) ui.timeTxt.textContent = round2.timer.toFixed(1);
+  else if (game.round === 3) ui.timeTxt.textContent = `${aliveFighters().length} left`;
+  else if (game.round === 4) ui.timeTxt.textContent = `${Math.ceil(round4.timer)}s`;
+  else if (game.round === 5) ui.timeTxt.textContent = round5.radius.toFixed(1);
+  else ui.timeTxt.textContent = '—';
+
+  ui.targetBtn.style.display = game.round === 3 ? 'block' : 'none';
+  ui.g1.style.display = game.round === 4 ? 'block' : 'none';
+  ui.g2.style.display = game.round === 4 ? 'block' : 'none';
+  ui.g3.style.display = game.round === 4 ? 'block' : 'none';
+  ui.actBtn.textContent = game.round === 3 ? 'FIRE' : 'PUSH';
+  ui.jumpBtn.style.display = (game.round === 1 || game.round === 2 || game.round === 5) ? 'block' : 'none';
+  ui.actBtn.style.display = (game.round === 1 || game.round === 2 || game.round === 3 || game.round === 5) ? 'block' : 'none';
+}
+
+function updateCamera(dt) {
+  const focus = player.alive && !player.falling ? player.group.position : spectateTarget().group.position;
+  const look = new THREE.Vector3();
+  camera.getWorldDirection(look);
+  const forward = new THREE.Vector3(-look.x, 0, -look.z);
+  if (forward.lengthSq() < 0.001) forward.set(0, 0, 1);
+  forward.normalize();
+
+  const camDist = game.round === 5 ? 6.2 : 7.8;
+  const camHeight = game.round === 5 ? 4.2 : 4.8;
+  const targetPos = new THREE.Vector3(focus.x, focus.y + 1.2, focus.z)
+    .addScaledVector(forward, -camDist)
+    .add(new THREE.Vector3(0, camHeight, 0));
+
+  if (game.shake > 0) {
+    targetPos.x += (Math.random() - 0.5) * game.shake;
+    targetPos.y += (Math.random() - 0.5) * game.shake;
+    targetPos.z += (Math.random() - 0.5) * game.shake;
+  }
+  camera.position.lerp(targetPos, 1 - Math.pow(0.001, dt));
+  camera.lookAt(focus.x, focus.y + 1.1, focus.z);
+}
+
+function mutateDirector(dt, t) {
+  game.mutatorNext -= dt;
+  if (!game.mutator && game.mutatorNext <= 0) {
+    const list = [
+      { name: 'Gravity Pulse', duration: 5, onStart() { game.flash = Math.max(game.flash, 0.15); }, onTick() { game.shake = Math.max(game.shake, 0.08); }, onEnd() {} },
+      { name: 'Speed Burst', duration: 5, onStart() { game.speedScale = 1.22; game.flash = Math.max(game.flash, 0.1); }, onTick() {}, onEnd() { game.speedScale = 1; } },
+      { name: 'Wind Rush', duration: 5, onStart() { game.wind = Math.random() < 0.5 ? -1.2 : 1.2; }, onTick() {}, onEnd() { game.wind = 0; } },
+      { name: 'Arena Shrink', duration: 5, onStart() { game.arenaBoost = 0.4; }, onTick() { if (game.round === 5) round5.radius = Math.max(1.6, round5.radius - dt * 0.06); }, onEnd() { game.arenaBoost = 0; } },
+      { name: 'Fake Floor', duration: 5, onStart() { game.flash = Math.max(game.flash, 0.12); }, onTick() {}, onEnd() {} }
+    ];
+    game.mutator = list[randi(0, list.length - 1)];
+    game.mutatorTimer = game.mutator.duration;
+    game.mutatorNext = 8 + Math.random() * 6;
+    game.mutator.onStart?.();
+    showCenter(game.mutator.name, 'Chaos Director event', 0.9);
+  }
+  if (game.mutator) {
+    game.mutatorTimer -= dt;
+    game.mutator.onTick?.(dt, t);
+    if (game.mutatorTimer <= 0) {
+      game.mutator.onEnd?.();
+      game.mutator = null;
+    }
+  }
+}
+
+function animate() {
+  const raw = Math.min(clock.getDelta(), 0.033);
+  if (game.slowTimer > 0) {
+    game.slowTimer -= raw;
+    if (game.slowTimer <= 0) game.slow = 1;
+  }
+  const dt = raw * game.slow;
+  const t = clock.elapsedTime;
+
+  if (game.shake > 0) game.shake = Math.max(0, game.shake - raw * 1.8);
+
+  if (!game.playerDown) updatePlayer(dt);
+  for (const f of fighters) {
+    if (f === player) continue;
+    if (!f.alive && !f.falling) continue;
+    updateBot(f, dt);
+  }
+  for (const f of fighters) {
+    if (f.falling && f.group.position.y < -15) f.group.visible = false;
+  }
+
+  mutateDirector(dt, t);
+  updateRound(dt);
+  updateCamera(dt);
+  updateUI();
+
+  game.flash = Math.max(0, game.flash - raw * 1.6);
+  ui.flash.style.opacity = String(game.flash);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+ui.startBtn.addEventListener('click', startGame);
+showCenter('READY', 'Tap Start to begin.', 2.2);
+setWorldVisible(1);
+</script>
+</body>
+</html>
